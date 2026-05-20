@@ -1,0 +1,2608 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>Meu Sistema — Julia</title>
+<link rel="manifest" href="manifest.json" />
+<link rel="icon" type="image/png" href="favicon.png" />
+<link rel="apple-touch-icon" href="icon-192.png" />
+<meta name="theme-color" content="#1c1917" media="(prefers-color-scheme: dark)" />
+<meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="Meu Sistema" />
+<meta name="mobile-web-app-capable" content="yes" />
+<script>
+  // aplica o tema antes do CSS pintar pra evitar flash
+  try {
+    const raw = localStorage.getItem('meu_sistema_julia_v1');
+    if (raw) {
+      const data = JSON.parse(raw);
+      const t = data?.settings?.theme || 'light';
+      document.documentElement.setAttribute('data-theme', t);
+    }
+  } catch (e) {}
+</script>
+<style>
+  /* ============ RESET & BASE ============ */
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --bg: #fafaf9;
+    --surface: #ffffff;
+    --surface-alt: #f5f5f4;
+    --border: #e7e5e4;
+    --text: #1c1917;
+    --text-soft: #57534e;
+    --text-mute: #a8a29e;
+    --accent: #1c1917;
+    --accent-soft: #292524;
+    --success: #65a30d;
+    --warning: #d97706;
+    --danger: #dc2626;
+    --today-bg: #fef9c3;
+    --badge-success-bg: #ecfccb;
+    --badge-success-fg: #4d7c0f;
+    --badge-warning-bg: #fef3c7;
+    --badge-warning-fg: #b45309;
+    --badge-danger-bg: #fee2e2;
+    --badge-danger-fg: #b91c1c;
+    --badge-info-bg: #e0f2fe;
+    --badge-info-fg: #0369a1;
+    --radius: 10px;
+    --radius-sm: 6px;
+    --shadow: 0 1px 2px rgba(0,0,0,0.04);
+    --shadow-md: 0 4px 12px rgba(0,0,0,0.06);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  html[data-theme="dark"] {
+    --bg: #0c0a09;
+    --surface: #1c1917;
+    --surface-alt: #292524;
+    --border: #292524;
+    --text: #fafaf9;
+    --text-soft: #d6d3d1;
+    --text-mute: #78716c;
+    --accent: #fafaf9;
+    --accent-soft: #e7e5e4;
+    --today-bg: #422006;
+    --badge-success-bg: #1a2e05;
+    --badge-success-fg: #a3e635;
+    --badge-warning-bg: #2e1a05;
+    --badge-warning-fg: #fbbf24;
+    --badge-danger-bg: #2e0505;
+    --badge-danger-fg: #fca5a5;
+    --badge-info-bg: #082f49;
+    --badge-info-fg: #7dd3fc;
+    --shadow: 0 1px 2px rgba(0,0,0,0.3);
+    --shadow-md: 0 4px 12px rgba(0,0,0,0.4);
+  }
+  html[data-theme="dark"] .water-bottle::before { background: var(--text); }
+  html[data-theme="dark"] .water-cup { background: var(--surface-alt); }
+  html[data-theme="dark"] .water-cup.filled {
+    background: linear-gradient(180deg, #0ea5e9 0%, #075985 100%);
+  }
+  html[data-theme="dark"] .cal-day.today .cal-day-num {
+    background: var(--text); color: var(--surface);
+  }
+  html[data-theme="dark"] .nav button.active { background: var(--text); color: var(--surface); }
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    height: 100%;
+  }
+  button { font-family: inherit; cursor: pointer; border: none; background: none; color: inherit; }
+  input, textarea, select { font-family: inherit; font-size: inherit; color: inherit; }
+  textarea { resize: vertical; }
+  a { color: inherit; text-decoration: none; }
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+  /* ============ LAYOUT ============ */
+  .app { display: flex; min-height: 100vh; }
+  .sidebar {
+    width: 220px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 24px 16px;
+    display: flex;
+    flex-direction: column;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+  }
+  .brand {
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    margin-bottom: 4px;
+    padding: 0 8px;
+  }
+  .brand-sub {
+    font-size: 12px;
+    color: var(--text-mute);
+    padding: 0 8px;
+    margin-bottom: 24px;
+  }
+  .nav { display: flex; flex-direction: column; gap: 2px; }
+  .nav button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: var(--radius-sm);
+    font-size: 13px;
+    color: var(--text-soft);
+    text-align: left;
+    transition: background 0.15s, color 0.15s;
+  }
+  .nav button:hover { background: var(--surface-alt); color: var(--text); }
+  .nav button.active { background: var(--text); color: var(--surface); }
+  .nav-icon { width: 16px; height: 16px; flex-shrink: 0; }
+  .sidebar-footer {
+    margin-top: auto;
+    padding: 0 8px;
+    font-size: 11px;
+    color: var(--text-mute);
+  }
+  .sidebar-footer .date {
+    font-weight: 500;
+    color: var(--text-soft);
+    margin-bottom: 2px;
+  }
+
+  .main {
+    flex: 1;
+    padding: 32px 40px;
+    max-width: 1200px;
+    width: 100%;
+  }
+  .page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-bottom: 24px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .page-title {
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+  .page-subtitle {
+    font-size: 13px;
+    color: var(--text-mute);
+    margin-top: 2px;
+  }
+  .page-actions { display: flex; gap: 8px; }
+
+  /* ============ COMPONENTS ============ */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 12px;
+    border-radius: var(--radius-sm);
+    font-size: 13px;
+    font-weight: 500;
+    background: var(--text);
+    color: var(--surface);
+    transition: opacity 0.15s, background 0.15s;
+  }
+  .btn:hover { opacity: 0.85; }
+  .btn-ghost {
+    background: transparent;
+    color: var(--text-soft);
+    border: 1px solid var(--border);
+  }
+  .btn-ghost:hover { background: var(--surface-alt); color: var(--text); opacity: 1; }
+  .btn-sm { padding: 4px 8px; font-size: 12px; }
+  .btn-icon { padding: 6px; }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    box-shadow: var(--shadow);
+  }
+  .card-title {
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .grid { display: grid; gap: 16px; }
+  .grid-2 { grid-template-columns: 1fr 1fr; }
+  .grid-3 { grid-template-columns: repeat(3, 1fr); }
+  .grid-4 { grid-template-columns: repeat(4, 1fr); }
+
+  .input, .select, .textarea {
+    width: 100%;
+    padding: 8px 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-size: 13px;
+    transition: border 0.15s;
+  }
+  .input:focus, .select:focus, .textarea:focus {
+    outline: none;
+    border-color: var(--text);
+  }
+
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 500;
+    background: var(--surface-alt);
+    color: var(--text-soft);
+  }
+  .badge.success { background: var(--badge-success-bg); color: var(--badge-success-fg); }
+  .badge.warning { background: var(--badge-warning-bg); color: var(--badge-warning-fg); }
+  .badge.danger  { background: var(--badge-danger-bg);  color: var(--badge-danger-fg); }
+  .badge.info    { background: var(--badge-info-bg);    color: var(--badge-info-fg); }
+  .badge.muted   { background: var(--surface-alt); color: var(--text-mute); }
+
+  .empty {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--text-mute);
+    font-size: 13px;
+  }
+
+  /* ============ DASHBOARD ============ */
+  .stat-card { padding: 16px; }
+  .stat-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-mute); }
+  .stat-value { font-size: 28px; font-weight: 600; margin-top: 4px; letter-spacing: -0.02em; }
+  .stat-sub { font-size: 12px; color: var(--text-mute); margin-top: 2px; }
+
+  /* ============ HABITS ============ */
+  .habit-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .habit-row:last-child { border-bottom: none; }
+  .habit-check {
+    width: 22px;
+    height: 22px;
+    border: 2px solid var(--border);
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+    flex-shrink: 0;
+  }
+  .habit-check.done {
+    background: var(--text);
+    border-color: var(--text);
+  }
+  .habit-check.done::after {
+    content: '';
+    width: 6px; height: 10px;
+    border: solid var(--surface);
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg) translate(-1px, -1px);
+  }
+  .habit-info { flex: 1; min-width: 0; }
+  .habit-name { font-weight: 500; font-size: 13px; }
+  .habit-meta { font-size: 11px; color: var(--text-mute); margin-top: 2px; }
+  .habit-streak {
+    font-size: 12px;
+    color: var(--text-soft);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .habit-actions { display: flex; gap: 4px; opacity: 0; transition: opacity 0.15s; }
+  .habit-row:hover .habit-actions { opacity: 1; }
+
+  .habit-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 3px;
+    margin-top: 8px;
+  }
+  .habit-cell {
+    aspect-ratio: 1;
+    background: var(--surface-alt);
+    border-radius: 3px;
+    border: 1px solid transparent;
+  }
+  .habit-cell.done { background: var(--text); }
+  .habit-cell.today { border-color: var(--text); }
+
+  /* ============ TASKS ============ */
+  .task-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    margin-bottom: 6px;
+    background: var(--surface);
+    transition: all 0.15s;
+  }
+  .task-row:hover { box-shadow: var(--shadow); }
+  .task-row.done .task-name { text-decoration: line-through; color: var(--text-mute); }
+  .task-name { flex: 1; font-size: 13px; }
+  .task-meta { display: flex; gap: 6px; align-items: center; }
+
+  /* ============ PLANNER ============ */
+  .planner-tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 16px;
+    background: var(--surface-alt);
+    padding: 3px;
+    border-radius: var(--radius-sm);
+    width: fit-content;
+  }
+  .planner-tab {
+    padding: 5px 14px;
+    border-radius: 4px;
+    font-size: 12px;
+    color: var(--text-soft);
+    transition: all 0.15s;
+  }
+  .planner-tab.active { background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
+
+  .week-grid {
+    display: grid;
+    grid-template-columns: 60px repeat(7, 1fr);
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .week-cell {
+    background: var(--surface);
+    padding: 6px;
+    min-height: 40px;
+    font-size: 11px;
+    cursor: pointer;
+    transition: background 0.15s;
+    position: relative;
+  }
+  .week-cell:hover { background: var(--surface-alt); }
+  .week-cell.header {
+    background: var(--surface-alt);
+    font-weight: 600;
+    text-align: center;
+    cursor: default;
+    padding: 8px 6px;
+  }
+  .week-cell.time {
+    background: var(--surface-alt);
+    text-align: right;
+    color: var(--text-mute);
+    cursor: default;
+    font-variant-numeric: tabular-nums;
+  }
+  .week-cell.today { background: var(--today-bg); }
+  .week-event {
+    background: var(--text);
+    color: var(--surface);
+    padding: 2px 6px;
+    border-radius: 3px;
+    font-size: 10px;
+    margin-bottom: 2px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .week-event.cat-study { background: #0369a1; }
+  .week-event.cat-fitness { background: #15803d; }
+  .week-event.cat-work { background: #7c2d12; }
+  .week-event.cat-personal { background: #a16207; }
+  .week-event.cat-rest { background: #6d28d9; }
+
+  .day-view {
+    display: grid;
+    grid-template-columns: 80px 1fr;
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .day-row {
+    display: contents;
+  }
+  .day-time, .day-slot {
+    background: var(--surface);
+    padding: 8px 10px;
+    min-height: 50px;
+  }
+  .day-time {
+    background: var(--surface-alt);
+    text-align: right;
+    color: var(--text-mute);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+  }
+  .day-slot { cursor: pointer; }
+  .day-slot:hover { background: var(--surface-alt); }
+  .day-event {
+    background: var(--text);
+    color: var(--surface);
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 12px;
+    margin-bottom: 4px;
+  }
+  .day-event.cat-study { background: #0369a1; }
+  .day-event.cat-fitness { background: #15803d; }
+  .day-event.cat-work { background: #7c2d12; }
+  .day-event.cat-personal { background: #a16207; }
+  .day-event.cat-rest { background: #6d28d9; }
+
+  /* ============ CALENDAR ============ */
+  .cal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+  .cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .cal-day-name {
+    background: var(--surface-alt);
+    padding: 8px;
+    text-align: center;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-soft);
+    text-transform: uppercase;
+  }
+  .cal-day {
+    background: var(--surface);
+    min-height: 90px;
+    padding: 6px;
+    cursor: pointer;
+    transition: background 0.15s;
+    position: relative;
+  }
+  .cal-day:hover { background: var(--surface-alt); }
+  .cal-day.other-month { background: var(--bg); color: var(--text-mute); }
+  .cal-day.today .cal-day-num {
+    background: var(--text);
+    color: var(--surface);
+    width: 22px; height: 22px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 50%;
+  }
+  .cal-day-num { font-size: 12px; font-weight: 500; margin-bottom: 4px; }
+  .cal-dot {
+    display: inline-block;
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    margin-right: 2px;
+  }
+  .cal-dot.task { background: var(--warning); }
+  .cal-dot.habit { background: var(--success); }
+  .cal-dot.event { background: #0369a1; }
+  .cal-dot.journal { background: #7c3aed; }
+  .cal-summary {
+    font-size: 10px;
+    color: var(--text-mute);
+    margin-top: 2px;
+    line-height: 1.3;
+  }
+
+  /* ============ JOURNAL ============ */
+  .mood-selector {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+  .mood-btn {
+    padding: 8px 14px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    font-size: 13px;
+    background: var(--surface);
+    transition: all 0.15s;
+  }
+  .mood-btn:hover { border-color: var(--text-soft); }
+  .mood-btn.active {
+    background: var(--text);
+    color: var(--surface);
+    border-color: var(--text);
+  }
+  .journal-entry {
+    padding: 16px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin-bottom: 12px;
+    background: var(--surface);
+  }
+  .journal-entry-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+  .journal-date {
+    font-size: 12px;
+    color: var(--text-mute);
+    font-weight: 500;
+  }
+  .journal-mood {
+    font-size: 12px;
+    color: var(--text-soft);
+  }
+  .journal-text {
+    font-size: 13px;
+    color: var(--text);
+    white-space: pre-wrap;
+    line-height: 1.6;
+  }
+
+  /* ============ WATER ============ */
+  .water-hero {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    padding: 24px;
+  }
+  .water-bottle {
+    width: 110px;
+    height: 180px;
+    border: 3px solid var(--text);
+    border-radius: 14px 14px 22px 22px;
+    position: relative;
+    overflow: hidden;
+    background: var(--surface);
+    flex-shrink: 0;
+  }
+  .water-bottle::before {
+    content: '';
+    position: absolute;
+    top: -12px; left: 50%;
+    transform: translateX(-50%);
+    width: 36px; height: 12px;
+    background: var(--text);
+    border-radius: 4px 4px 0 0;
+  }
+  .water-fill {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+    transition: height 0.5s cubic-bezier(.4,2,.6,1);
+  }
+  .water-fill::before {
+    content: '';
+    position: absolute;
+    top: -6px; left: 0; right: 0; height: 12px;
+    background: rgba(255,255,255,0.3);
+    border-radius: 50%;
+    animation: wave 2s ease-in-out infinite;
+  }
+  @keyframes wave {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-3px); }
+  }
+  .water-info { flex: 1; }
+  .water-amount { font-size: 36px; font-weight: 600; letter-spacing: -0.03em; }
+  .water-goal { font-size: 14px; color: var(--text-mute); margin-top: 2px; }
+  .water-cups {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 12px;
+  }
+  .water-cup {
+    width: 28px; height: 36px;
+    border: 2px solid var(--border);
+    border-radius: 4px 4px 8px 8px;
+    cursor: pointer;
+    position: relative;
+    background: var(--surface);
+    transition: all 0.15s;
+  }
+  .water-cup:hover { border-color: var(--text-soft); }
+  .water-cup.filled {
+    background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+    border-color: #0284c7;
+  }
+  .water-actions { display: flex; gap: 8px; margin-top: 16px; }
+
+  /* ============ FOCUS / POMODORO ============ */
+  .timer-card {
+    text-align: center;
+    padding: 40px 20px;
+  }
+  .timer-display {
+    font-size: 84px;
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    margin: 16px 0;
+  }
+  .timer-mode {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--text-mute);
+    font-weight: 500;
+  }
+  .timer-progress {
+    height: 6px;
+    background: var(--surface-alt);
+    border-radius: 3px;
+    overflow: hidden;
+    max-width: 320px;
+    margin: 0 auto 24px;
+  }
+  .timer-progress-fill {
+    height: 100%;
+    background: var(--text);
+    transition: width 1s linear;
+  }
+  .timer-progress-fill.work { background: #dc2626; }
+  .timer-progress-fill.short { background: #15803d; }
+  .timer-progress-fill.long { background: #0369a1; }
+  .timer-controls {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .timer-btn {
+    padding: 10px 20px;
+    font-size: 13px;
+    font-weight: 500;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    transition: all 0.15s;
+  }
+  .timer-btn:hover { background: var(--surface-alt); }
+  .timer-btn.primary {
+    background: var(--text);
+    color: var(--surface);
+    border-color: var(--text);
+  }
+  .timer-mode-tabs {
+    display: inline-flex;
+    gap: 4px;
+    background: var(--surface-alt);
+    padding: 3px;
+    border-radius: var(--radius-sm);
+    margin-bottom: 8px;
+  }
+  .timer-mode-tab {
+    padding: 5px 14px;
+    border-radius: 4px;
+    font-size: 12px;
+    color: var(--text-soft);
+    transition: all 0.15s;
+  }
+  .timer-mode-tab.active { background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
+
+  .session-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+  }
+  .session-row:last-child { border: none; }
+  .session-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .session-dot.work { background: #dc2626; }
+  .session-dot.short { background: #15803d; }
+  .session-dot.long { background: #0369a1; }
+
+  /* ============ MODAL ============ */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.4);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 50;
+    padding: 20px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 24px;
+    width: 100%;
+    max-width: 480px;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: var(--shadow-md);
+  }
+  .modal-title {
+    font-size: 16px;
+    font-weight: 600;
+    margin-bottom: 16px;
+  }
+  .form-group { margin-bottom: 12px; }
+  .form-label {
+    display: block;
+    font-size: 12px;
+    color: var(--text-soft);
+    margin-bottom: 4px;
+    font-weight: 500;
+  }
+  .modal-actions {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+    margin-top: 20px;
+  }
+
+  /* ============ MISC ============ */
+  .icon-btn {
+    width: 28px;
+    height: 28px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-sm);
+    color: var(--text-mute);
+    transition: all 0.15s;
+  }
+  .icon-btn:hover { background: var(--surface-alt); color: var(--text); }
+  .hidden { display: none !important; }
+  .row { display: flex; align-items: center; gap: 8px; }
+  .row-between { justify-content: space-between; }
+  .text-mute { color: var(--text-mute); font-size: 12px; }
+  .mt-12 { margin-top: 12px; }
+  .mt-16 { margin-top: 16px; }
+  .mt-20 { margin-top: 20px; }
+  .mb-8 { margin-bottom: 8px; }
+  .mb-12 { margin-bottom: 12px; }
+  .progress-bar {
+    height: 4px;
+    background: var(--surface-alt);
+    border-radius: 2px;
+    overflow: hidden;
+    margin-top: 8px;
+  }
+  .progress-fill {
+    height: 100%;
+    background: var(--text);
+    transition: width 0.3s;
+  }
+
+  /* Responsive */
+  @media (max-width: 768px) {
+    .app { flex-direction: column; }
+    .sidebar { width: 100%; height: auto; position: static; padding: 12px; }
+    .nav { flex-direction: row; overflow-x: auto; }
+    .nav button { white-space: nowrap; }
+    .main { padding: 20px; }
+    .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+    .week-grid { font-size: 10px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- ============ SIDEBAR ============ -->
+  <aside class="sidebar">
+    <div class="brand">Meu Sistema</div>
+    <div class="brand-sub">Julia · v1.0</div>
+    <nav class="nav" id="nav">
+      <button data-page="dashboard" class="active">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+        Dashboard
+      </button>
+      <button data-page="habits">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+        Hábitos
+      </button>
+      <button data-page="tasks">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        Tarefas
+      </button>
+      <button data-page="planner">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        Planner
+      </button>
+      <button data-page="calendar">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="8" y1="14" x2="8" y2="14"/><line x1="12" y1="14" x2="12" y2="14"/><line x1="16" y1="14" x2="16" y2="14"/></svg>
+        Calendário
+      </button>
+      <button data-page="water">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+        Água
+      </button>
+      <button data-page="focus">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        Foco
+      </button>
+      <button data-page="journal">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+        Journal
+      </button>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="date" id="todayDate">—</div>
+      <div>Tudo salvo no navegador</div>
+      <div class="mt-12 row" style="gap:4px;">
+        <button class="btn btn-ghost btn-sm" onclick="toggleTheme()" id="themeBtn" style="flex:1;" title="Alternar tema"><span id="themeIcon">🌙</span> <span id="themeLabel">Escuro</span></button>
+      </div>
+      <div class="mt-8 row" style="gap:4px;">
+        <button class="btn btn-ghost btn-sm" onclick="exportData()" style="flex:1;">Exportar</button>
+        <button class="btn btn-ghost btn-sm" onclick="importData()" style="flex:1;">Importar</button>
+      </div>
+      <button class="btn btn-sm hidden mt-8" id="installBtn" onclick="installPWA()" style="width:100%;">📱 Instalar no celular</button>
+      <button class="btn btn-ghost btn-sm hidden mt-8" id="iosHelpBtn" onclick="showIOSInstall()" style="width:100%;">📱 Instalar (iOS)</button>
+    </div>
+  </aside>
+
+  <!-- ============ MAIN ============ -->
+  <main class="main" id="main"></main>
+</div>
+
+<!-- ============ MODAL ============ -->
+<div class="modal-backdrop" id="modal">
+  <div class="modal" id="modalContent"></div>
+</div>
+
+<input type="file" id="fileInput" accept="application/json" style="display:none" />
+
+<script>
+/* ============================================================
+   STATE & STORAGE
+============================================================ */
+const STORE_KEY = 'meu_sistema_julia_v1';
+
+const defaultState = () => ({
+  habits: [],         // {id, name, category, frequency, target, createdAt, history: {YYYY-MM-DD: true}}
+  tasks: [],          // {id, name, status, priority, dueDate, category, createdAt, completedAt}
+  events: [],         // {id, title, date (YYYY-MM-DD), startTime, endTime, category, notes}
+  journal: [],        // {id, date, mood, text, createdAt}
+  water: {            // água
+    goal: 8,           // copos por dia
+    cupMl: 250,        // ml por copo
+    reminderMin: 60,   // intervalo do lembrete (min); 0 = desligado
+    reminderOn: false,
+    log: {}            // {YYYY-MM-DD: [{time:'HH:MM', cups:1}]}
+  },
+  focus: {            // foco / pomodoro
+    settings: { work: 25, shortBreak: 5, longBreak: 15, longEvery: 4 },
+    sessions: []       // {id, date, startedAt, endedAt, type:'work'|'short'|'long', minutes, taskId, taskName}
+  },
+  settings: { startedAt: new Date().toISOString(), theme: 'light' }
+});
+
+let state = loadState();
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (!raw) return defaultState();
+    const parsed = JSON.parse(raw);
+    return { ...defaultState(), ...parsed };
+  } catch (e) {
+    return defaultState();
+  }
+}
+
+function saveState() {
+  localStorage.setItem(STORE_KEY, JSON.stringify(state));
+}
+
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+
+/* ============================================================
+   DATE HELPERS
+============================================================ */
+function todayStr() {
+  const d = new Date();
+  return d.toISOString().slice(0, 10);
+}
+function dateStr(d) { return d.toISOString().slice(0, 10); }
+function parseDate(s) { return new Date(s + 'T00:00:00'); }
+function fmtDate(s, opts = {}) {
+  const d = typeof s === 'string' ? parseDate(s) : s;
+  return d.toLocaleDateString('pt-BR', { weekday: opts.weekday, day: '2-digit', month: 'long', year: opts.year ? 'numeric' : undefined });
+}
+function fmtDateShort(s) {
+  const d = typeof s === 'string' ? parseDate(s) : s;
+  return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+}
+function addDays(d, n) { const x = new Date(d); x.setDate(x.getDate() + n); return x; }
+function startOfWeek(d) {
+  const x = new Date(d);
+  const day = x.getDay(); // 0 = sun
+  const diff = day === 0 ? -6 : 1 - day; // start on Monday
+  x.setDate(x.getDate() + diff);
+  x.setHours(0,0,0,0);
+  return x;
+}
+
+/* ============================================================
+   ROUTER
+============================================================ */
+let currentPage = 'dashboard';
+const main = document.getElementById('main');
+
+document.querySelectorAll('#nav button').forEach(btn => {
+  btn.addEventListener('click', () => navigate(btn.dataset.page));
+});
+
+function navigate(page) {
+  currentPage = page;
+  document.querySelectorAll('#nav button').forEach(b => {
+    b.classList.toggle('active', b.dataset.page === page);
+  });
+  render();
+}
+
+/* ============================================================
+   MODAL
+============================================================ */
+const modal = document.getElementById('modal');
+const modalContent = document.getElementById('modalContent');
+
+function openModal(html) {
+  modalContent.innerHTML = html;
+  modal.classList.add('open');
+}
+function closeModal() { modal.classList.remove('open'); }
+modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+
+/* ============================================================
+   RENDER ROUTER
+============================================================ */
+function render() {
+  switch (currentPage) {
+    case 'dashboard': return renderDashboard();
+    case 'habits':    return renderHabits();
+    case 'tasks':     return renderTasks();
+    case 'planner':   return renderPlanner();
+    case 'calendar':  return renderCalendar();
+    case 'water':     return renderWater();
+    case 'focus':     return renderFocus();
+    case 'journal':   return renderJournal();
+  }
+}
+
+/* ============================================================
+   DASHBOARD
+============================================================ */
+function renderDashboard() {
+  const today = todayStr();
+  const todayHabits = state.habits;
+  const habitsDone = todayHabits.filter(h => h.history?.[today]).length;
+  const pendingTasks = state.tasks.filter(t => t.status !== 'done');
+  const todayTasks = pendingTasks.filter(t => !t.dueDate || t.dueDate === today);
+  const todayEvents = state.events.filter(e => e.date === today).sort((a,b) => (a.startTime||'').localeCompare(b.startTime||''));
+  const lastJournal = [...state.journal].sort((a,b)=>b.date.localeCompare(a.date))[0];
+
+  // streak counts: count consecutive days with at least one habit completed
+  const streak = computeOverallStreak();
+
+  main.innerHTML = `
+    <div class="page-header">
+      <div>
+        <div class="page-title">Bom dia, Julia 👋</div>
+        <div class="page-subtitle">${fmtDate(today, { weekday: 'long', year: true })}</div>
+      </div>
+    </div>
+
+    <div class="grid grid-4 mb-12">
+      <div class="card stat-card">
+        <div class="stat-label">Hábitos hoje</div>
+        <div class="stat-value">${habitsDone}/${todayHabits.length}</div>
+        <div class="stat-sub">${todayHabits.length ? Math.round(habitsDone/todayHabits.length*100) : 0}% concluídos</div>
+        <div class="progress-bar"><div class="progress-fill" style="width:${todayHabits.length ? habitsDone/todayHabits.length*100 : 0}%"></div></div>
+      </div>
+      <div class="card stat-card">
+        <div class="stat-label">Tarefas pendentes</div>
+        <div class="stat-value">${pendingTasks.length}</div>
+        <div class="stat-sub">${todayTasks.length} para hoje</div>
+      </div>
+      <div class="card stat-card">
+        <div class="stat-label">Água hoje</div>
+        <div class="stat-value">${waterCupsToday()}/${state.water.goal}</div>
+        <div class="stat-sub">${waterCupsToday() * state.water.cupMl}ml de ${state.water.goal * state.water.cupMl}ml</div>
+        <div class="progress-bar"><div class="progress-fill" style="width:${Math.min(100, waterCupsToday()/state.water.goal*100)}%;background:#0284c7;"></div></div>
+      </div>
+      <div class="card stat-card">
+        <div class="stat-label">Pomodoros hoje</div>
+        <div class="stat-value">${pomodorosToday()}</div>
+        <div class="stat-sub">${focusMinutesToday()} min focada</div>
+      </div>
+    </div>
+
+    <div class="grid grid-2 mb-12">
+      <div class="card">
+        <div class="card-title">
+          💧 Adicionar copo
+          <button class="btn btn-sm btn-ghost" onclick="navigate('water')">Abrir água</button>
+        </div>
+        <div class="row" style="gap:12px;align-items:center;">
+          <button class="btn" onclick="addWaterCup()">+ 1 copo (${state.water.cupMl}ml)</button>
+          <span class="text-mute">${waterCupsToday()} de ${state.water.goal} copos hoje · streak ${streak} dias 🔥</span>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">
+          ⏱ Foco rápido
+          <button class="btn btn-sm btn-ghost" onclick="navigate('focus')">Abrir foco</button>
+        </div>
+        <div class="row" style="gap:8px;align-items:center;">
+          <button class="btn" onclick="navigate('focus');setTimeout(startPomodoro,50)">Iniciar pomodoro de ${state.focus.settings.work}min</button>
+          <span class="text-mute">${pomodorosToday()} sessões concluídas hoje</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-2">
+      <div class="card">
+        <div class="card-title">
+          Hábitos de hoje
+          <button class="btn btn-sm btn-ghost" onclick="navigate('habits')">Ver todos</button>
+        </div>
+        ${todayHabits.length === 0
+          ? '<div class="empty">Nenhum hábito cadastrado. <br><br><button class="btn btn-sm" onclick="navigate(\'habits\')">Criar primeiro hábito</button></div>'
+          : todayHabits.slice(0, 6).map(h => habitRowHTML(h, today)).join('')
+        }
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          Tarefas de hoje
+          <button class="btn btn-sm btn-ghost" onclick="navigate('tasks')">Ver todas</button>
+        </div>
+        ${todayTasks.length === 0
+          ? '<div class="empty">Nada pendente para hoje 🎉</div>'
+          : todayTasks.slice(0, 6).map(t => taskRowHTML(t)).join('')
+        }
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          Agenda de hoje
+          <button class="btn btn-sm btn-ghost" onclick="navigate('planner')">Abrir planner</button>
+        </div>
+        ${todayEvents.length === 0
+          ? '<div class="empty">Sem eventos para hoje</div>'
+          : todayEvents.slice(0, 6).map(e => `
+              <div class="task-row">
+                <div style="font-size:12px;color:var(--text-mute);min-width:70px;">${e.startTime || '—'}${e.endTime ? ' – '+e.endTime : ''}</div>
+                <div class="task-name">${escapeHTML(e.title)}</div>
+                <span class="badge">${categoryLabel(e.category)}</span>
+              </div>
+            `).join('')
+        }
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          Último journal
+          <button class="btn btn-sm btn-ghost" onclick="navigate('journal')">Escrever</button>
+        </div>
+        ${lastJournal
+          ? `<div>
+              <div class="journal-entry-header">
+                <span class="journal-date">${fmtDate(lastJournal.date, { weekday: 'long' })}</span>
+                <span class="journal-mood">${moodEmoji(lastJournal.mood)} ${lastJournal.mood}</span>
+              </div>
+              <div class="journal-text">${escapeHTML((lastJournal.text || '').slice(0, 240))}${(lastJournal.text||'').length > 240 ? '…' : ''}</div>
+             </div>`
+          : '<div class="empty">Nenhuma entrada ainda. <br><br>Comece a escrever para registrar como você está se sentindo.</div>'
+        }
+      </div>
+    </div>
+  `;
+}
+
+function computeOverallStreak() {
+  if (state.habits.length === 0) return 0;
+  let streak = 0;
+  let d = new Date();
+  while (true) {
+    const k = dateStr(d);
+    const anyDone = state.habits.some(h => h.history?.[k]);
+    if (anyDone) {
+      streak++;
+      d = addDays(d, -1);
+    } else break;
+    if (streak > 365) break;
+  }
+  return streak;
+}
+
+/* ============================================================
+   HABITS
+============================================================ */
+function renderHabits() {
+  const today = todayStr();
+  main.innerHTML = `
+    <div class="page-header">
+      <div>
+        <div class="page-title">Hábitos</div>
+        <div class="page-subtitle">Construa rotinas consistentes, um dia de cada vez</div>
+      </div>
+      <div class="page-actions">
+        <button class="btn" onclick="openHabitModal()">+ Novo hábito</button>
+      </div>
+    </div>
+
+    ${state.habits.length === 0 ? `
+      <div class="card">
+        <div class="empty">
+          <p style="font-size:14px;margin-bottom:8px;">Sem hábitos ainda</p>
+          <p>Comece criando hábitos como "Beber 2L de água", "Treinar", "Ler 30 min", "Estudar inglês".</p>
+          <button class="btn mt-16" onclick="openHabitModal()">Criar primeiro hábito</button>
+        </div>
+      </div>
+    ` : `
+      <div class="grid grid-2">
+        ${state.habits.map(h => habitCardHTML(h, today)).join('')}
+      </div>
+    `}
+  `;
+}
+
+function habitCardHTML(habit, today) {
+  // last 28 days history
+  const days = [];
+  for (let i = 27; i >= 0; i--) {
+    const d = addDays(new Date(), -i);
+    const k = dateStr(d);
+    days.push({ k, done: !!habit.history?.[k], isToday: k === today });
+  }
+  const last7 = days.slice(-7);
+  const last7done = last7.filter(d => d.done).length;
+  const streak = computeHabitStreak(habit);
+  const total = Object.keys(habit.history || {}).length;
+
+  return `
+    <div class="card">
+      <div class="row row-between mb-8">
+        <div>
+          <div style="font-weight:600;font-size:14px;">${escapeHTML(habit.name)}</div>
+          <div class="text-mute" style="margin-top:2px;">
+            ${categoryLabel(habit.category)} · ${habit.frequency === 'daily' ? 'Diário' : 'Semanal'}${habit.target ? ' · meta: ' + escapeHTML(habit.target) : ''}
+          </div>
+        </div>
+        <div class="row" style="gap:4px;">
+          <button class="icon-btn" onclick="openHabitModal('${habit.id}')" title="Editar">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+          </button>
+          <button class="icon-btn" onclick="deleteHabit('${habit.id}')" title="Excluir">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-2 14a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2L5 6"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="row row-between mt-12">
+        <div class="row" style="gap:16px;">
+          <div><div class="text-mute">Streak</div><div style="font-size:18px;font-weight:600;">${streak} 🔥</div></div>
+          <div><div class="text-mute">7 dias</div><div style="font-size:18px;font-weight:600;">${last7done}/7</div></div>
+          <div><div class="text-mute">Total</div><div style="font-size:18px;font-weight:600;">${total}</div></div>
+        </div>
+        <button class="btn ${habit.history?.[today] ? 'btn-ghost' : ''}" onclick="toggleHabit('${habit.id}', '${today}')">
+          ${habit.history?.[today] ? '✓ Concluído hoje' : 'Marcar hoje'}
+        </button>
+      </div>
+
+      <div class="habit-grid mt-12">
+        ${days.map(d => `<div class="habit-cell ${d.done ? 'done' : ''} ${d.isToday ? 'today' : ''}" title="${d.k}${d.done?' · feito':''}"></div>`).join('')}
+      </div>
+      <div class="text-mute mt-8" style="font-size:10px;">Últimos 28 dias</div>
+    </div>
+  `;
+}
+
+function habitRowHTML(habit, today) {
+  const done = !!habit.history?.[today];
+  const streak = computeHabitStreak(habit);
+  return `
+    <div class="habit-row">
+      <div class="habit-check ${done ? 'done' : ''}" onclick="toggleHabit('${habit.id}', '${today}')"></div>
+      <div class="habit-info">
+        <div class="habit-name">${escapeHTML(habit.name)}</div>
+        <div class="habit-meta">${categoryLabel(habit.category)}${habit.target ? ' · ' + escapeHTML(habit.target) : ''}</div>
+      </div>
+      <div class="habit-streak">${streak} 🔥</div>
+    </div>
+  `;
+}
+
+function computeHabitStreak(habit) {
+  let streak = 0;
+  let d = new Date();
+  while (true) {
+    const k = dateStr(d);
+    if (habit.history?.[k]) {
+      streak++;
+      d = addDays(d, -1);
+    } else break;
+    if (streak > 365) break;
+  }
+  return streak;
+}
+
+function toggleHabit(id, date) {
+  const h = state.habits.find(x => x.id === id);
+  if (!h) return;
+  h.history = h.history || {};
+  if (h.history[date]) delete h.history[date];
+  else h.history[date] = true;
+  saveState();
+  render();
+}
+
+function deleteHabit(id) {
+  if (!confirm('Excluir esse hábito? O histórico será apagado.')) return;
+  state.habits = state.habits.filter(h => h.id !== id);
+  saveState();
+  render();
+}
+
+function openHabitModal(id) {
+  const h = id ? state.habits.find(x => x.id === id) : null;
+  openModal(`
+    <div class="modal-title">${h ? 'Editar' : 'Novo'} hábito</div>
+    <div class="form-group">
+      <label class="form-label">Nome</label>
+      <input class="input" id="hName" value="${h ? escapeAttr(h.name) : ''}" placeholder="Ex: Treinar, Ler 30 min" />
+    </div>
+    <div class="form-group">
+      <label class="form-label">Categoria</label>
+      <select class="select" id="hCategory">
+        ${categoryOptions(h?.category)}
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Frequência</label>
+      <select class="select" id="hFreq">
+        <option value="daily" ${!h || h.frequency==='daily' ? 'selected':''}>Diário</option>
+        <option value="weekly" ${h?.frequency==='weekly' ? 'selected':''}>Semanal</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Meta (opcional)</label>
+      <input class="input" id="hTarget" value="${h ? escapeAttr(h.target||'') : ''}" placeholder="Ex: 2L água, 10 mil passos" />
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancelar</button>
+      <button class="btn" onclick="saveHabit('${h?.id || ''}')">${h ? 'Salvar' : 'Criar'}</button>
+    </div>
+  `);
+  setTimeout(() => document.getElementById('hName').focus(), 50);
+}
+
+function saveHabit(id) {
+  const name = document.getElementById('hName').value.trim();
+  if (!name) { alert('Dê um nome ao hábito'); return; }
+  const category = document.getElementById('hCategory').value;
+  const frequency = document.getElementById('hFreq').value;
+  const target = document.getElementById('hTarget').value.trim();
+  if (id) {
+    const h = state.habits.find(x => x.id === id);
+    Object.assign(h, { name, category, frequency, target });
+  } else {
+    state.habits.push({ id: uid(), name, category, frequency, target, createdAt: new Date().toISOString(), history: {} });
+  }
+  saveState();
+  closeModal();
+  render();
+}
+
+/* ============================================================
+   TASKS
+============================================================ */
+function renderTasks() {
+  const groups = {
+    todo: state.tasks.filter(t => t.status === 'todo'),
+    doing: state.tasks.filter(t => t.status === 'doing'),
+    done: state.tasks.filter(t => t.status === 'done')
+  };
+  main.innerHTML = `
+    <div class="page-header">
+      <div>
+        <div class="page-title">Tarefas</div>
+        <div class="page-subtitle">Capture, organize e marque como concluído</div>
+      </div>
+      <div class="page-actions">
+        <button class="btn" onclick="openTaskModal()">+ Nova tarefa</button>
+      </div>
+    </div>
+
+    <div class="grid grid-3">
+      <div class="card">
+        <div class="card-title">A fazer <span class="badge muted">${groups.todo.length}</span></div>
+        ${groups.todo.length === 0 ? '<div class="empty">Nada por aqui</div>' : groups.todo.map(t => taskRowHTML(t)).join('')}
+      </div>
+      <div class="card">
+        <div class="card-title">Em progresso <span class="badge info">${groups.doing.length}</span></div>
+        ${groups.doing.length === 0 ? '<div class="empty">Nada em andamento</div>' : groups.doing.map(t => taskRowHTML(t)).join('')}
+      </div>
+      <div class="card">
+        <div class="card-title">Concluído <span class="badge success">${groups.done.length}</span></div>
+        ${groups.done.length === 0 ? '<div class="empty">Vamos lá!</div>' : groups.done.slice(0, 20).map(t => taskRowHTML(t)).join('')}
+      </div>
+    </div>
+  `;
+}
+
+function taskRowHTML(task) {
+  const done = task.status === 'done';
+  return `
+    <div class="task-row ${done ? 'done' : ''}">
+      <div class="habit-check ${done ? 'done' : ''}" onclick="toggleTaskDone('${task.id}')"></div>
+      <div class="task-name">${escapeHTML(task.name)}</div>
+      <div class="task-meta">
+        ${task.dueDate ? `<span class="badge ${task.dueDate < todayStr() && !done ? 'danger' : 'muted'}">${fmtDateShort(task.dueDate)}</span>` : ''}
+        ${task.priority ? `<span class="badge ${task.priority==='alta'?'danger':task.priority==='média'?'warning':'muted'}">${task.priority}</span>` : ''}
+        ${task.category ? `<span class="badge">${categoryLabel(task.category)}</span>` : ''}
+        <button class="icon-btn" onclick="cycleTaskStatus('${task.id}')" title="Mudar status">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+        </button>
+        <button class="icon-btn" onclick="openTaskModal('${task.id}')" title="Editar">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+        </button>
+        <button class="icon-btn" onclick="deleteTask('${task.id}')" title="Excluir">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/></svg>
+        </button>
+      </div>
+    </div>
+  `;
+}
+
+function toggleTaskDone(id) {
+  const t = state.tasks.find(x => x.id === id);
+  if (!t) return;
+  if (t.status === 'done') { t.status = 'todo'; t.completedAt = null; }
+  else { t.status = 'done'; t.completedAt = new Date().toISOString(); }
+  saveState(); render();
+}
+
+function cycleTaskStatus(id) {
+  const t = state.tasks.find(x => x.id === id);
+  if (!t) return;
+  const order = ['todo', 'doing', 'done'];
+  const next = order[(order.indexOf(t.status) + 1) % order.length];
+  t.status = next;
+  if (next === 'done') t.completedAt = new Date().toISOString();
+  saveState(); render();
+}
+
+function deleteTask(id) {
+  if (!confirm('Excluir essa tarefa?')) return;
+  state.tasks = state.tasks.filter(t => t.id !== id);
+  saveState(); render();
+}
+
+function openTaskModal(id) {
+  const t = id ? state.tasks.find(x => x.id === id) : null;
+  openModal(`
+    <div class="modal-title">${t ? 'Editar' : 'Nova'} tarefa</div>
+    <div class="form-group">
+      <label class="form-label">Tarefa</label>
+      <input class="input" id="tName" value="${t ? escapeAttr(t.name) : ''}" placeholder="O que precisa ser feito?" />
+    </div>
+    <div class="form-group">
+      <label class="form-label">Status</label>
+      <select class="select" id="tStatus">
+        <option value="todo" ${!t || t.status==='todo'?'selected':''}>A fazer</option>
+        <option value="doing" ${t?.status==='doing'?'selected':''}>Em progresso</option>
+        <option value="done" ${t?.status==='done'?'selected':''}>Concluído</option>
+      </select>
+    </div>
+    <div class="grid grid-2">
+      <div class="form-group">
+        <label class="form-label">Prioridade</label>
+        <select class="select" id="tPriority">
+          <option value="">—</option>
+          <option value="baixa" ${t?.priority==='baixa'?'selected':''}>Baixa</option>
+          <option value="média" ${t?.priority==='média'?'selected':''}>Média</option>
+          <option value="alta" ${t?.priority==='alta'?'selected':''}>Alta</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Data</label>
+        <input class="input" type="date" id="tDate" value="${t?.dueDate || ''}" />
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Categoria</label>
+      <select class="select" id="tCategory">${categoryOptions(t?.category, true)}</select>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancelar</button>
+      <button class="btn" onclick="saveTask('${t?.id || ''}')">${t ? 'Salvar' : 'Criar'}</button>
+    </div>
+  `);
+  setTimeout(() => document.getElementById('tName').focus(), 50);
+}
+
+function saveTask(id) {
+  const name = document.getElementById('tName').value.trim();
+  if (!name) { alert('Descreva a tarefa'); return; }
+  const status = document.getElementById('tStatus').value;
+  const priority = document.getElementById('tPriority').value;
+  const dueDate = document.getElementById('tDate').value;
+  const category = document.getElementById('tCategory').value;
+  if (id) {
+    const t = state.tasks.find(x => x.id === id);
+    Object.assign(t, { name, status, priority, dueDate, category });
+    if (status === 'done' && !t.completedAt) t.completedAt = new Date().toISOString();
+    if (status !== 'done') t.completedAt = null;
+  } else {
+    state.tasks.push({ id: uid(), name, status, priority, dueDate, category, createdAt: new Date().toISOString(), completedAt: status==='done' ? new Date().toISOString() : null });
+  }
+  saveState(); closeModal(); render();
+}
+
+/* ============================================================
+   PLANNER
+============================================================ */
+let plannerView = 'week'; // 'day' | 'week'
+let plannerDate = todayStr();
+
+function renderPlanner() {
+  main.innerHTML = `
+    <div class="page-header">
+      <div>
+        <div class="page-title">Planner</div>
+        <div class="page-subtitle">Organize o seu dia e a sua semana</div>
+      </div>
+      <div class="page-actions">
+        <button class="btn" onclick="openEventModal()">+ Novo bloco</button>
+      </div>
+    </div>
+
+    <div class="row row-between mb-12">
+      <div class="planner-tabs">
+        <button class="planner-tab ${plannerView==='day'?'active':''}" onclick="setPlannerView('day')">Diário</button>
+        <button class="planner-tab ${plannerView==='week'?'active':''}" onclick="setPlannerView('week')">Semanal</button>
+      </div>
+      <div class="row" style="gap:6px;">
+        <button class="btn btn-ghost btn-sm" onclick="movePlanner(-1)">‹</button>
+        <button class="btn btn-ghost btn-sm" onclick="movePlanner(0)">Hoje</button>
+        <button class="btn btn-ghost btn-sm" onclick="movePlanner(1)">›</button>
+        <span class="text-mute" style="margin-left:8px;">${plannerLabel()}</span>
+      </div>
+    </div>
+
+    ${plannerView === 'day' ? renderDayView() : renderWeekView()}
+
+    <div class="card mt-16">
+      <div class="card-title">Legenda de categorias</div>
+      <div class="row" style="gap:12px;flex-wrap:wrap;">
+        ${['study','fitness','work','personal','rest','health'].map(c => `
+          <span class="row" style="gap:6px;">
+            <span style="width:12px;height:12px;border-radius:3px;background:${categoryColor(c)};display:inline-block;"></span>
+            <span class="text-mute">${categoryLabel(c)}</span>
+          </span>
+        `).join('')}
+      </div>
+    </div>
+  `;
+}
+
+function plannerLabel() {
+  if (plannerView === 'day') return fmtDate(plannerDate, { weekday: 'long', year: true });
+  const start = startOfWeek(parseDate(plannerDate));
+  const end = addDays(start, 6);
+  return `Semana de ${fmtDateShort(start)} a ${fmtDateShort(end)}`;
+}
+
+function setPlannerView(v) { plannerView = v; render(); }
+
+function movePlanner(dir) {
+  if (dir === 0) { plannerDate = todayStr(); render(); return; }
+  const step = plannerView === 'day' ? 1 : 7;
+  plannerDate = dateStr(addDays(parseDate(plannerDate), dir * step));
+  render();
+}
+
+function renderDayView() {
+  const events = state.events.filter(e => e.date === plannerDate)
+    .sort((a,b) => (a.startTime||'').localeCompare(b.startTime||''));
+  const hours = [];
+  for (let h = 6; h <= 23; h++) hours.push(h);
+  return `
+    <div class="day-view">
+      ${hours.map(h => {
+        const hStr = String(h).padStart(2,'0') + ':00';
+        const cellEvents = events.filter(e => {
+          if (!e.startTime) return false;
+          const eh = parseInt(e.startTime.split(':')[0]);
+          return eh === h;
+        });
+        return `
+          <div class="day-time">${hStr}</div>
+          <div class="day-slot" onclick="openEventModal(null, '${plannerDate}', '${hStr}')">
+            ${cellEvents.map(e => `
+              <div class="day-event cat-${e.category||'personal'}" onclick="event.stopPropagation();openEventModal('${e.id}')">
+                <strong>${e.startTime}${e.endTime?' – '+e.endTime:''}</strong> · ${escapeHTML(e.title)}
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }).join('')}
+    </div>
+  `;
+}
+
+function renderWeekView() {
+  const start = startOfWeek(parseDate(plannerDate));
+  const days = [];
+  for (let i = 0; i < 7; i++) days.push(addDays(start, i));
+  const dayNames = ['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'];
+  const hours = [];
+  for (let h = 6; h <= 23; h++) hours.push(h);
+  const today = todayStr();
+
+  return `
+    <div class="week-grid">
+      <div class="week-cell header"></div>
+      ${days.map((d,i) => `
+        <div class="week-cell header">
+          ${dayNames[i]}<br>
+          <span style="font-weight:400;color:var(--text-mute);font-size:10px;">${fmtDateShort(d)}</span>
+        </div>
+      `).join('')}
+      ${hours.map(h => {
+        const hStr = String(h).padStart(2,'0') + ':00';
+        return `
+          <div class="week-cell time">${hStr}</div>
+          ${days.map(d => {
+            const k = dateStr(d);
+            const cellEvents = state.events.filter(e => {
+              if (e.date !== k || !e.startTime) return false;
+              return parseInt(e.startTime.split(':')[0]) === h;
+            });
+            const isToday = k === today;
+            return `
+              <div class="week-cell ${isToday?'today':''}" onclick="openEventModal(null, '${k}', '${hStr}')">
+                ${cellEvents.map(e => `
+                  <div class="week-event cat-${e.category||'personal'}" onclick="event.stopPropagation();openEventModal('${e.id}')" title="${escapeAttr(e.title)}">
+                    ${escapeHTML(e.title)}
+                  </div>
+                `).join('')}
+              </div>
+            `;
+          }).join('')}
+        `;
+      }).join('')}
+    </div>
+  `;
+}
+
+function openEventModal(id, date, time) {
+  const e = id ? state.events.find(x => x.id === id) : null;
+  openModal(`
+    <div class="modal-title">${e ? 'Editar' : 'Novo'} bloco</div>
+    <div class="form-group">
+      <label class="form-label">Título</label>
+      <input class="input" id="eTitle" value="${e ? escapeAttr(e.title) : ''}" placeholder="Ex: Academia, Estudo de inglês" />
+    </div>
+    <div class="form-group">
+      <label class="form-label">Data</label>
+      <input class="input" type="date" id="eDate" value="${e?.date || date || todayStr()}" />
+    </div>
+    <div class="grid grid-2">
+      <div class="form-group">
+        <label class="form-label">Início</label>
+        <input class="input" type="time" id="eStart" value="${e?.startTime || time || ''}" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Fim</label>
+        <input class="input" type="time" id="eEnd" value="${e?.endTime || ''}" />
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Categoria</label>
+      <select class="select" id="eCategory">${categoryOptions(e?.category, false, true)}</select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Notas</label>
+      <textarea class="textarea" id="eNotes" rows="2" placeholder="Detalhes...">${e ? escapeHTML(e.notes||'') : ''}</textarea>
+    </div>
+    <div class="modal-actions">
+      ${e ? `<button class="btn btn-ghost" style="color:var(--danger);" onclick="deleteEvent('${e.id}')">Excluir</button>` : ''}
+      <button class="btn btn-ghost" onclick="closeModal()">Cancelar</button>
+      <button class="btn" onclick="saveEvent('${e?.id || ''}')">${e ? 'Salvar' : 'Criar'}</button>
+    </div>
+  `);
+  setTimeout(() => document.getElementById('eTitle').focus(), 50);
+}
+
+function saveEvent(id) {
+  const title = document.getElementById('eTitle').value.trim();
+  if (!title) { alert('Dê um título ao bloco'); return; }
+  const date = document.getElementById('eDate').value;
+  const startTime = document.getElementById('eStart').value;
+  const endTime = document.getElementById('eEnd').value;
+  const category = document.getElementById('eCategory').value;
+  const notes = document.getElementById('eNotes').value;
+  if (id) {
+    const e = state.events.find(x => x.id === id);
+    Object.assign(e, { title, date, startTime, endTime, category, notes });
+  } else {
+    state.events.push({ id: uid(), title, date, startTime, endTime, category, notes });
+  }
+  saveState(); closeModal(); render();
+}
+
+function deleteEvent(id) {
+  if (!confirm('Excluir esse bloco?')) return;
+  state.events = state.events.filter(e => e.id !== id);
+  saveState(); closeModal(); render();
+}
+
+/* ============================================================
+   CALENDAR
+============================================================ */
+let calDate = new Date();
+
+function renderCalendar() {
+  const year = calDate.getFullYear();
+  const month = calDate.getMonth();
+  const monthName = calDate.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+  const firstDay = new Date(year, month, 1);
+  const startOffset = (firstDay.getDay() + 6) % 7; // monday = 0
+  const daysInMonth = new Date(year, month+1, 0).getDate();
+  const today = todayStr();
+
+  const cells = [];
+  // previous month tail
+  const prevDays = new Date(year, month, 0).getDate();
+  for (let i = startOffset - 1; i >= 0; i--) {
+    cells.push({ date: new Date(year, month-1, prevDays - i), other: true });
+  }
+  for (let d = 1; d <= daysInMonth; d++) {
+    cells.push({ date: new Date(year, month, d), other: false });
+  }
+  while (cells.length % 7 !== 0 || cells.length < 42) {
+    const last = cells[cells.length-1].date;
+    cells.push({ date: addDays(last, 1), other: true });
+    if (cells.length >= 42) break;
+  }
+
+  main.innerHTML = `
+    <div class="page-header">
+      <div>
+        <div class="page-title">Calendário</div>
+        <div class="page-subtitle">Veja o mês inteiro de uma só vez</div>
+      </div>
+      <div class="page-actions">
+        <button class="btn btn-ghost btn-sm" onclick="moveMonth(-1)">‹</button>
+        <button class="btn btn-ghost btn-sm" onclick="moveMonth(0)">Hoje</button>
+        <button class="btn btn-ghost btn-sm" onclick="moveMonth(1)">›</button>
+        <span style="margin-left:8px;font-weight:500;text-transform:capitalize;">${monthName}</span>
+      </div>
+    </div>
+
+    <div class="cal-grid">
+      ${['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'].map(d => `<div class="cal-day-name">${d}</div>`).join('')}
+      ${cells.map(c => {
+        const k = dateStr(c.date);
+        const tasksHere = state.tasks.filter(t => t.dueDate === k);
+        const eventsHere = state.events.filter(e => e.date === k);
+        const habitsHere = state.habits.filter(h => h.history?.[k]);
+        const journalHere = state.journal.find(j => j.date === k);
+        const isToday = k === today;
+        return `
+          <div class="cal-day ${c.other?'other-month':''} ${isToday?'today':''}" onclick="openDayDetail('${k}')">
+            <div class="cal-day-num">${c.date.getDate()}</div>
+            <div>
+              ${tasksHere.length ? `<span class="cal-dot task" title="${tasksHere.length} tarefa(s)"></span>` : ''}
+              ${habitsHere.length ? `<span class="cal-dot habit" title="${habitsHere.length} hábito(s)"></span>` : ''}
+              ${eventsHere.length ? `<span class="cal-dot event" title="${eventsHere.length} evento(s)"></span>` : ''}
+              ${journalHere ? `<span class="cal-dot journal" title="journal"></span>` : ''}
+            </div>
+            <div class="cal-summary">
+              ${eventsHere.slice(0,2).map(e => escapeHTML(e.title)).join('<br>')}
+              ${tasksHere.length && !eventsHere.length ? tasksHere.slice(0,2).map(t => escapeHTML(t.name)).join('<br>') : ''}
+            </div>
+          </div>
+        `;
+      }).join('')}
+    </div>
+
+    <div class="mt-16 row" style="gap:16px;flex-wrap:wrap;">
+      <span class="row" style="gap:6px;"><span class="cal-dot habit"></span><span class="text-mute">Hábito</span></span>
+      <span class="row" style="gap:6px;"><span class="cal-dot task"></span><span class="text-mute">Tarefa</span></span>
+      <span class="row" style="gap:6px;"><span class="cal-dot event"></span><span class="text-mute">Evento</span></span>
+      <span class="row" style="gap:6px;"><span class="cal-dot journal"></span><span class="text-mute">Journal</span></span>
+    </div>
+  `;
+}
+
+function moveMonth(dir) {
+  if (dir === 0) calDate = new Date();
+  else calDate = new Date(calDate.getFullYear(), calDate.getMonth() + dir, 1);
+  render();
+}
+
+function openDayDetail(k) {
+  const tasksHere = state.tasks.filter(t => t.dueDate === k);
+  const eventsHere = state.events.filter(e => e.date === k).sort((a,b)=>(a.startTime||'').localeCompare(b.startTime||''));
+  const habitsHere = state.habits.filter(h => h.history?.[k]);
+  const journalHere = state.journal.find(j => j.date === k);
+  openModal(`
+    <div class="modal-title">${fmtDate(k, { weekday: 'long', year: true })}</div>
+    <div class="mb-12">
+      <div class="text-mute mb-8">Hábitos concluídos (${habitsHere.length})</div>
+      ${habitsHere.length ? habitsHere.map(h => `<span class="badge success" style="margin:2px;">✓ ${escapeHTML(h.name)}</span>`).join(' ') : '<div class="text-mute">—</div>'}
+    </div>
+    <div class="mb-12">
+      <div class="text-mute mb-8">Tarefas (${tasksHere.length})</div>
+      ${tasksHere.length ? tasksHere.map(t => `<div>${t.status==='done'?'✓':'○'} ${escapeHTML(t.name)} <span class="badge muted">${t.status}</span></div>`).join('') : '<div class="text-mute">—</div>'}
+    </div>
+    <div class="mb-12">
+      <div class="text-mute mb-8">Eventos (${eventsHere.length})</div>
+      ${eventsHere.length ? eventsHere.map(e => `<div>${e.startTime||''} · ${escapeHTML(e.title)} <span class="badge">${categoryLabel(e.category)}</span></div>`).join('') : '<div class="text-mute">—</div>'}
+    </div>
+    <div class="mb-12">
+      <div class="text-mute mb-8">Journal</div>
+      ${journalHere ? `<div class="journal-text">${moodEmoji(journalHere.mood)} ${escapeHTML(journalHere.mood)}<br>${escapeHTML((journalHere.text||'').slice(0,200))}${(journalHere.text||'').length>200?'…':''}</div>` : '<div class="text-mute">—</div>'}
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal();plannerDate='${k}';plannerView='day';navigate('planner')">Abrir no planner</button>
+      <button class="btn" onclick="closeModal()">Fechar</button>
+    </div>
+  `);
+}
+
+/* ============================================================
+   WATER
+============================================================ */
+function waterCupsToday() {
+  const today = todayStr();
+  const entries = state.water.log?.[today] || [];
+  return entries.reduce((sum, e) => sum + (e.cups || 1), 0);
+}
+
+function addWaterCup() {
+  const today = todayStr();
+  if (!state.water.log) state.water.log = {};
+  if (!state.water.log[today]) state.water.log[today] = [];
+  const now = new Date();
+  const time = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+  state.water.log[today].push({ time, cups: 1 });
+  saveState();
+  render();
+  // small visual feedback
+  flashToast('💧 +1 copo de água');
+}
+
+function removeWaterCup() {
+  const today = todayStr();
+  const log = state.water.log?.[today];
+  if (!log || log.length === 0) return;
+  log.pop();
+  saveState();
+  render();
+}
+
+function setWaterFromCount(n) {
+  const today = todayStr();
+  if (!state.water.log) state.water.log = {};
+  state.water.log[today] = [];
+  for (let i = 0; i < n; i++) {
+    state.water.log[today].push({ time: '—', cups: 1 });
+  }
+  saveState();
+  render();
+}
+
+function renderWater() {
+  const today = todayStr();
+  const cups = waterCupsToday();
+  const goal = state.water.goal;
+  const pct = Math.min(100, cups/goal*100);
+  const log = state.water.log?.[today] || [];
+
+  // last 7 days
+  const last7 = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = addDays(new Date(), -i);
+    const k = dateStr(d);
+    const entries = state.water.log?.[k] || [];
+    const total = entries.reduce((s,e) => s + (e.cups||1), 0);
+    last7.push({ k, day: d.toLocaleDateString('pt-BR',{weekday:'short'}), total, met: total >= goal });
+  }
+  const last7Avg = (last7.reduce((s,d)=>s+d.total,0) / 7).toFixed(1);
+
+  main.innerHTML = `
+    <div class="page-header">
+      <div>
+        <div class="page-title">Água 💧</div>
+        <div class="page-subtitle">Hidratação importa — um copo de cada vez</div>
+      </div>
+      <div class="page-actions">
+        <button class="btn btn-ghost" onclick="openWaterSettings()">Configurar</button>
+      </div>
+    </div>
+
+    <div class="grid grid-2 mb-12">
+      <div class="card water-hero">
+        <div class="water-bottle">
+          <div class="water-fill" style="height:${pct}%;"></div>
+        </div>
+        <div class="water-info">
+          <div class="water-amount">${cups * state.water.cupMl}ml</div>
+          <div class="water-goal">de ${goal * state.water.cupMl}ml hoje (${Math.round(pct)}%)</div>
+          <div class="water-cups">
+            ${Array.from({length: Math.max(goal, cups)}, (_, i) => `
+              <div class="water-cup ${i < cups ? 'filled' : ''}" onclick="setWaterFromCount(${i < cups ? i : i+1})" title="Copo ${i+1}"></div>
+            `).join('')}
+          </div>
+          <div class="water-actions">
+            <button class="btn" onclick="addWaterCup()">+ ${state.water.cupMl}ml</button>
+            <button class="btn btn-ghost" onclick="removeWaterCup()">− Remover</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Lembrete</div>
+        <div class="mb-12 text-mute">Recebe notificação a cada intervalo para se hidratar.</div>
+        <div class="row" style="gap:8px;align-items:center;">
+          <label class="row" style="gap:6px;cursor:pointer;">
+            <input type="checkbox" id="reminderToggle" ${state.water.reminderOn ? 'checked' : ''} onchange="toggleWaterReminder()" />
+            <span>${state.water.reminderOn ? 'Ativado' : 'Desativado'}</span>
+          </label>
+        </div>
+        <div class="form-group mt-12">
+          <label class="form-label">Intervalo (minutos)</label>
+          <input class="input" type="number" min="15" max="240" id="reminderMin" value="${state.water.reminderMin}" onchange="updateReminderInterval(this.value)" />
+        </div>
+        <div class="text-mute" id="reminderStatus">${reminderStatusText()}</div>
+        ${!('Notification' in window) ? '<div class="text-mute mt-8">⚠ Seu navegador não suporta notificações.</div>' : ''}
+      </div>
+    </div>
+
+    <div class="grid grid-2">
+      <div class="card">
+        <div class="card-title">Últimos 7 dias</div>
+        <div style="display:flex;align-items:flex-end;gap:8px;height:120px;">
+          ${last7.map(d => {
+            const h = Math.min(100, (d.total/goal)*100);
+            return `
+              <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;">
+                <div style="flex:1;width:100%;display:flex;align-items:flex-end;">
+                  <div style="width:100%;height:${h}%;background:${d.met?'#0284c7':'#94a3b8'};border-radius:3px;min-height:2px;" title="${d.total} copos"></div>
+                </div>
+                <div class="text-mute" style="font-size:10px;text-transform:uppercase;">${d.day}</div>
+                <div style="font-size:11px;font-weight:500;">${d.total}</div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+        <div class="text-mute mt-12">Média: ${last7Avg} copos/dia · Meta: ${goal} copos</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Histórico de hoje</div>
+        ${log.length === 0
+          ? '<div class="empty">Nenhum copo registrado hoje.</div>'
+          : log.slice().reverse().map((e, i) => `
+            <div class="task-row" style="margin:0;border:none;border-bottom:1px solid var(--border);border-radius:0;">
+              <span style="font-size:16px;">💧</span>
+              <div class="task-name">1 copo (${state.water.cupMl}ml)</div>
+              <span class="text-mute">${e.time}</span>
+            </div>
+          `).join('')
+        }
+      </div>
+    </div>
+  `;
+}
+
+function openWaterSettings() {
+  openModal(`
+    <div class="modal-title">Configurar água</div>
+    <div class="form-group">
+      <label class="form-label">Meta diária (copos)</label>
+      <input class="input" type="number" min="1" max="20" id="wGoal" value="${state.water.goal}" />
+    </div>
+    <div class="form-group">
+      <label class="form-label">Tamanho do copo (ml)</label>
+      <input class="input" type="number" min="50" max="1000" step="50" id="wCup" value="${state.water.cupMl}" />
+    </div>
+    <div class="text-mute">Dica: a recomendação geral é cerca de 35ml por kg de peso. Para 60kg, ≈ 2,1L (8 copos de 250ml).</div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancelar</button>
+      <button class="btn" onclick="saveWaterSettings()">Salvar</button>
+    </div>
+  `);
+}
+
+function saveWaterSettings() {
+  const goal = parseInt(document.getElementById('wGoal').value) || 8;
+  const cupMl = parseInt(document.getElementById('wCup').value) || 250;
+  state.water.goal = goal;
+  state.water.cupMl = cupMl;
+  saveState();
+  closeModal();
+  render();
+}
+
+/* ----- water reminder ----- */
+let waterReminderTimer = null;
+
+function toggleWaterReminder() {
+  state.water.reminderOn = !state.water.reminderOn;
+  if (state.water.reminderOn) {
+    if ('Notification' in window && Notification.permission !== 'granted') {
+      Notification.requestPermission().then(p => {
+        if (p !== 'granted') {
+          state.water.reminderOn = false;
+          saveState();
+          alert('Permita notificações no navegador para receber os lembretes.');
+          render();
+          return;
+        }
+        startWaterReminder();
+      });
+    } else {
+      startWaterReminder();
+    }
+  } else {
+    stopWaterReminder();
+  }
+  saveState();
+}
+
+function updateReminderInterval(val) {
+  const v = Math.max(15, Math.min(240, parseInt(val) || 60));
+  state.water.reminderMin = v;
+  saveState();
+  if (state.water.reminderOn) {
+    stopWaterReminder();
+    startWaterReminder();
+  }
+}
+
+function startWaterReminder() {
+  stopWaterReminder();
+  const ms = state.water.reminderMin * 60 * 1000;
+  waterReminderTimer = setInterval(() => {
+    if ('Notification' in window && Notification.permission === 'granted') {
+      const n = new Notification('💧 Hora da água, Julia!', {
+        body: `Já tomou ${waterCupsToday()}/${state.water.goal} copos hoje. Bora completar?`,
+        tag: 'water-reminder'
+      });
+      n.onclick = () => { window.focus(); n.close(); };
+    }
+  }, ms);
+}
+
+function stopWaterReminder() {
+  if (waterReminderTimer) { clearInterval(waterReminderTimer); waterReminderTimer = null; }
+}
+
+function reminderStatusText() {
+  if (!state.water.reminderOn) return 'Lembrete desligado.';
+  return `Lembrete a cada ${state.water.reminderMin}min enquanto essa aba estiver aberta.`;
+}
+
+/* ============================================================
+   FOCUS / POMODORO
+============================================================ */
+const FOCUS = {
+  mode: 'work',          // 'work' | 'short' | 'long'
+  running: false,
+  remaining: 25 * 60,    // segundos
+  total: 25 * 60,
+  cycleCount: 0,
+  startedAt: null,
+  taskId: '',
+  timerInterval: null
+};
+
+function pomodorosToday() {
+  const today = todayStr();
+  return state.focus.sessions.filter(s => s.date === today && s.type === 'work').length;
+}
+
+function focusMinutesToday() {
+  const today = todayStr();
+  return state.focus.sessions
+    .filter(s => s.date === today && s.type === 'work')
+    .reduce((sum, s) => sum + (s.minutes || 0), 0);
+}
+
+function focusModeDuration(mode) {
+  const s = state.focus.settings;
+  if (mode === 'work') return s.work * 60;
+  if (mode === 'short') return s.shortBreak * 60;
+  if (mode === 'long') return s.longBreak * 60;
+  return 25 * 60;
+}
+
+function focusModeLabel(mode) {
+  return mode === 'work' ? 'Foco' : mode === 'short' ? 'Pausa curta' : 'Pausa longa';
+}
+
+function setFocusMode(mode) {
+  pauseFocus();
+  FOCUS.mode = mode;
+  FOCUS.total = focusModeDuration(mode);
+  FOCUS.remaining = FOCUS.total;
+  if (currentPage === 'focus') render();
+}
+
+function startPomodoro() {
+  FOCUS.mode = 'work';
+  FOCUS.total = focusModeDuration('work');
+  FOCUS.remaining = FOCUS.total;
+  startFocus();
+}
+
+function startFocus() {
+  if (FOCUS.running) return;
+  FOCUS.running = true;
+  FOCUS.startedAt = Date.now();
+  FOCUS.timerInterval = setInterval(tickFocus, 1000);
+  if (currentPage === 'focus') render();
+}
+
+function pauseFocus() {
+  FOCUS.running = false;
+  if (FOCUS.timerInterval) { clearInterval(FOCUS.timerInterval); FOCUS.timerInterval = null; }
+  if (currentPage === 'focus') render();
+}
+
+function resetFocus() {
+  pauseFocus();
+  FOCUS.remaining = FOCUS.total;
+  if (currentPage === 'focus') render();
+}
+
+function skipFocus() {
+  completeFocus(true);
+}
+
+function tickFocus() {
+  FOCUS.remaining--;
+  // update display efficiently without full re-render
+  const disp = document.getElementById('timerDisplay');
+  const prog = document.getElementById('timerProgress');
+  if (disp) disp.textContent = fmtTimer(FOCUS.remaining);
+  if (prog) prog.style.width = ((FOCUS.total - FOCUS.remaining) / FOCUS.total * 100) + '%';
+  document.title = `${fmtTimer(FOCUS.remaining)} · ${focusModeLabel(FOCUS.mode)} — Meu Sistema`;
+  if (FOCUS.remaining <= 0) completeFocus(false);
+}
+
+function completeFocus(skipped) {
+  pauseFocus();
+  document.title = 'Meu Sistema — Julia';
+  const minutes = Math.round((FOCUS.total - FOCUS.remaining) / 60);
+  if (!skipped) {
+    // record session
+    const task = FOCUS.taskId ? state.tasks.find(t => t.id === FOCUS.taskId) : null;
+    state.focus.sessions.push({
+      id: uid(),
+      date: todayStr(),
+      startedAt: new Date(FOCUS.startedAt).toISOString(),
+      endedAt: new Date().toISOString(),
+      type: FOCUS.mode,
+      minutes: state.focus.settings[FOCUS.mode === 'work' ? 'work' : FOCUS.mode === 'short' ? 'shortBreak' : 'longBreak'],
+      taskId: FOCUS.taskId || null,
+      taskName: task?.name || null
+    });
+    saveState();
+    notifyFocus(FOCUS.mode);
+    playBeep();
+  }
+  // auto-cycle: work -> break -> work
+  if (FOCUS.mode === 'work') {
+    FOCUS.cycleCount++;
+    const next = (FOCUS.cycleCount % state.focus.settings.longEvery === 0) ? 'long' : 'short';
+    FOCUS.mode = next;
+  } else {
+    FOCUS.mode = 'work';
+  }
+  FOCUS.total = focusModeDuration(FOCUS.mode);
+  FOCUS.remaining = FOCUS.total;
+  if (currentPage === 'focus') render();
+}
+
+function notifyFocus(modeJustEnded) {
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  const next = FOCUS.mode;
+  const msg = modeJustEnded === 'work'
+    ? `Boa! Hora de uma ${next === 'long' ? 'pausa longa' : 'pausa curta'}.`
+    : 'Pausa concluída! Bora voltar ao foco.';
+  const n = new Notification('⏱ Pomodoro', { body: msg, tag: 'focus-timer' });
+  n.onclick = () => { window.focus(); n.close(); };
+}
+
+function playBeep() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.connect(g); g.connect(ctx.destination);
+    o.frequency.value = 880;
+    g.gain.setValueAtTime(0.001, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.3, ctx.currentTime + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.5);
+    o.start();
+    o.stop(ctx.currentTime + 0.5);
+  } catch(e) {}
+}
+
+function fmtTimer(sec) {
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+}
+
+function renderFocus() {
+  const todayDone = state.focus.sessions.filter(s => s.date === todayStr() && s.type === 'work').length;
+  const totalMin = focusMinutesToday();
+  const recent = [...state.focus.sessions].sort((a,b) => b.startedAt.localeCompare(a.startedAt)).slice(0, 12);
+  const openTasks = state.tasks.filter(t => t.status !== 'done');
+  const pct = (FOCUS.total - FOCUS.remaining) / FOCUS.total * 100;
+
+  // request notification permission lazily
+  if ('Notification' in window && Notification.permission === 'default') {
+    Notification.requestPermission();
+  }
+
+  main.innerHTML = `
+    <div class="page-header">
+      <div>
+        <div class="page-title">Foco / Pomodoro ⏱</div>
+        <div class="page-subtitle">${todayDone} pomodoros · ${totalMin} min focada hoje</div>
+      </div>
+      <div class="page-actions">
+        <button class="btn btn-ghost" onclick="openFocusSettings()">Configurar</button>
+      </div>
+    </div>
+
+    <div class="card timer-card mb-12">
+      <div class="timer-mode-tabs">
+        <button class="timer-mode-tab ${FOCUS.mode==='work'?'active':''}" onclick="setFocusMode('work')">Foco ${state.focus.settings.work}m</button>
+        <button class="timer-mode-tab ${FOCUS.mode==='short'?'active':''}" onclick="setFocusMode('short')">Pausa ${state.focus.settings.shortBreak}m</button>
+        <button class="timer-mode-tab ${FOCUS.mode==='long'?'active':''}" onclick="setFocusMode('long')">Pausa longa ${state.focus.settings.longBreak}m</button>
+      </div>
+      <div class="timer-mode">${focusModeLabel(FOCUS.mode)}</div>
+      <div class="timer-display" id="timerDisplay">${fmtTimer(FOCUS.remaining)}</div>
+      <div class="timer-progress">
+        <div class="timer-progress-fill ${FOCUS.mode}" id="timerProgress" style="width:${pct}%"></div>
+      </div>
+      <div class="timer-controls">
+        ${FOCUS.running
+          ? `<button class="timer-btn primary" onclick="pauseFocus()">Pausar</button>`
+          : `<button class="timer-btn primary" onclick="startFocus()">${FOCUS.remaining < FOCUS.total ? 'Continuar' : 'Iniciar'}</button>`
+        }
+        <button class="timer-btn" onclick="resetFocus()">Reiniciar</button>
+        <button class="timer-btn" onclick="skipFocus()">Pular</button>
+      </div>
+      ${FOCUS.mode === 'work' ? `
+        <div class="form-group" style="max-width:320px;margin:20px auto 0;text-align:left;">
+          <label class="form-label">Vinculada a uma tarefa? (opcional)</label>
+          <select class="select" onchange="FOCUS.taskId=this.value">
+            <option value="">— Foco livre —</option>
+            ${openTasks.map(t => `<option value="${t.id}" ${FOCUS.taskId===t.id?'selected':''}>${escapeHTML(t.name)}</option>`).join('')}
+          </select>
+        </div>
+      ` : ''}
+    </div>
+
+    <div class="grid grid-3 mb-12">
+      <div class="card stat-card">
+        <div class="stat-label">Hoje</div>
+        <div class="stat-value">${todayDone}</div>
+        <div class="stat-sub">pomodoros</div>
+      </div>
+      <div class="card stat-card">
+        <div class="stat-label">Minutos focados</div>
+        <div class="stat-value">${totalMin}</div>
+        <div class="stat-sub">hoje</div>
+      </div>
+      <div class="card stat-card">
+        <div class="stat-label">Total acumulado</div>
+        <div class="stat-value">${state.focus.sessions.filter(s=>s.type==='work').length}</div>
+        <div class="stat-sub">pomodoros</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Sessões recentes</div>
+      ${recent.length === 0
+        ? '<div class="empty">Sua primeira sessão começa quando você apertar Iniciar 🎯</div>'
+        : recent.map(s => {
+          const dt = new Date(s.startedAt);
+          return `
+            <div class="session-row">
+              <span class="session-dot ${s.type}"></span>
+              <div style="flex:1;">
+                <div>${focusModeLabel(s.type)} · ${s.minutes}min</div>
+                ${s.taskName ? `<div class="text-mute" style="font-size:11px;">${escapeHTML(s.taskName)}</div>` : ''}
+              </div>
+              <div class="text-mute" style="font-size:11px;">${dt.toLocaleDateString('pt-BR')} ${dt.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</div>
+            </div>
+          `;
+        }).join('')
+      }
+    </div>
+  `;
+}
+
+function openFocusSettings() {
+  const s = state.focus.settings;
+  openModal(`
+    <div class="modal-title">Configurar pomodoro</div>
+    <div class="grid grid-2">
+      <div class="form-group">
+        <label class="form-label">Foco (min)</label>
+        <input class="input" type="number" min="5" max="90" id="fWork" value="${s.work}" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Pausa curta (min)</label>
+        <input class="input" type="number" min="1" max="30" id="fShort" value="${s.shortBreak}" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Pausa longa (min)</label>
+        <input class="input" type="number" min="5" max="60" id="fLong" value="${s.longBreak}" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Pausa longa a cada</label>
+        <input class="input" type="number" min="2" max="10" id="fEvery" value="${s.longEvery}" />
+      </div>
+    </div>
+    <div class="text-mute">Padrão: 25 min de foco, 5 min de pausa, pausa longa de 15 min a cada 4 ciclos.</div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancelar</button>
+      <button class="btn" onclick="saveFocusSettings()">Salvar</button>
+    </div>
+  `);
+}
+
+function saveFocusSettings() {
+  state.focus.settings = {
+    work: parseInt(document.getElementById('fWork').value) || 25,
+    shortBreak: parseInt(document.getElementById('fShort').value) || 5,
+    longBreak: parseInt(document.getElementById('fLong').value) || 15,
+    longEvery: parseInt(document.getElementById('fEvery').value) || 4
+  };
+  // reset current timer to new duration if not running
+  if (!FOCUS.running) {
+    FOCUS.total = focusModeDuration(FOCUS.mode);
+    FOCUS.remaining = FOCUS.total;
+  }
+  saveState();
+  closeModal();
+  render();
+}
+
+/* ----- toast helper ----- */
+function flashToast(msg) {
+  let toast = document.getElementById('toast');
+  if (!toast) {
+    toast = document.createElement('div');
+    toast.id = 'toast';
+    toast.style.cssText = 'position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--text);color:var(--surface);padding:10px 18px;border-radius:8px;font-size:13px;z-index:100;opacity:0;transition:opacity .2s;';
+    document.body.appendChild(toast);
+  }
+  toast.textContent = msg;
+  toast.style.opacity = '1';
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => { toast.style.opacity = '0'; }, 1600);
+}
+
+/* ============================================================
+   JOURNAL
+============================================================ */
+const MOODS = [
+  { key: 'ótima', emoji: '😄' },
+  { key: 'feliz', emoji: '🙂' },
+  { key: 'tranquila', emoji: '😌' },
+  { key: 'neutra', emoji: '😐' },
+  { key: 'ansiosa', emoji: '😟' },
+  { key: 'triste', emoji: '😢' },
+  { key: 'cansada', emoji: '😴' },
+  { key: 'irritada', emoji: '😤' },
+  { key: 'grata', emoji: '🥰' }
+];
+
+function moodEmoji(k) {
+  return MOODS.find(m => m.key === k)?.emoji || '';
+}
+
+let journalDraft = { mood: '', text: '' };
+
+function renderJournal() {
+  const today = todayStr();
+  const todayEntry = state.journal.find(j => j.date === today);
+  const past = [...state.journal].filter(j => j.date !== today).sort((a,b)=>b.date.localeCompare(a.date));
+
+  main.innerHTML = `
+    <div class="page-header">
+      <div>
+        <div class="page-title">Journal</div>
+        <div class="page-subtitle">Um espaço para você respirar, refletir e registrar</div>
+      </div>
+    </div>
+
+    <div class="card mb-12">
+      <div class="card-title">${todayEntry ? 'Sua entrada de hoje' : 'Como você está se sentindo agora?'}</div>
+      <div class="mood-selector" id="moodSelector">
+        ${MOODS.map(m => `
+          <button class="mood-btn ${(todayEntry?.mood || journalDraft.mood) === m.key ? 'active' : ''}" onclick="setMood('${m.key}')">
+            ${m.emoji} ${m.key}
+          </button>
+        `).join('')}
+      </div>
+      <textarea class="textarea" id="journalText" rows="6" placeholder="O que está passando pela sua cabeça? Escreva o que vier. Sem julgamento.">${escapeHTML(todayEntry?.text || journalDraft.text || '')}</textarea>
+      <div class="row mt-12" style="justify-content:space-between;">
+        <div class="text-mute">${fmtDate(today, { weekday: 'long', year: true })}</div>
+        <button class="btn" onclick="saveJournal()">${todayEntry ? 'Atualizar' : 'Salvar entrada'}</button>
+      </div>
+      ${todayEntry ? `<div class="text-mute mt-8">Atualizada em ${new Date(todayEntry.createdAt).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</div>` : ''}
+    </div>
+
+    <div class="card-title" style="padding:0 4px;">Entradas anteriores (${past.length})</div>
+    ${past.length === 0 ? '<div class="empty">Suas reflexões vão aparecer aqui.</div>' :
+      past.map(j => `
+        <div class="journal-entry">
+          <div class="journal-entry-header">
+            <span class="journal-date">${fmtDate(j.date, { weekday: 'long', year: true })}</span>
+            <div class="row" style="gap:8px;">
+              <span class="journal-mood">${moodEmoji(j.mood)} ${escapeHTML(j.mood||'')}</span>
+              <button class="icon-btn" onclick="deleteJournal('${j.id}')" title="Excluir">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/></svg>
+              </button>
+            </div>
+          </div>
+          <div class="journal-text">${escapeHTML(j.text||'')}</div>
+        </div>
+      `).join('')
+    }
+  `;
+
+  // sync textarea draft
+  const ta = document.getElementById('journalText');
+  if (ta) ta.addEventListener('input', () => { journalDraft.text = ta.value; });
+}
+
+function setMood(m) {
+  const today = todayStr();
+  const todayEntry = state.journal.find(j => j.date === today);
+  if (todayEntry) todayEntry.mood = m;
+  else journalDraft.mood = m;
+  saveState();
+  // re-highlight without full re-render so textarea keeps focus
+  document.querySelectorAll('.mood-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.textContent.trim().endsWith(m));
+  });
+}
+
+function saveJournal() {
+  const today = todayStr();
+  const text = document.getElementById('journalText').value;
+  let entry = state.journal.find(j => j.date === today);
+  if (entry) {
+    entry.text = text;
+    entry.mood = entry.mood || journalDraft.mood;
+    entry.createdAt = new Date().toISOString();
+  } else {
+    state.journal.push({ id: uid(), date: today, mood: journalDraft.mood, text, createdAt: new Date().toISOString() });
+    journalDraft = { mood: '', text: '' };
+  }
+  saveState(); render();
+}
+
+function deleteJournal(id) {
+  if (!confirm('Excluir essa entrada?')) return;
+  state.journal = state.journal.filter(j => j.id !== id);
+  saveState(); render();
+}
+
+/* ============================================================
+   HELPERS
+============================================================ */
+const CATEGORIES = [
+  { key: 'study',    label: 'Estudos',  color: '#0369a1' },
+  { key: 'fitness',  label: 'Academia', color: '#15803d' },
+  { key: 'health',   label: 'Saúde',    color: '#0d9488' },
+  { key: 'work',     label: 'Trabalho', color: '#7c2d12' },
+  { key: 'personal', label: 'Pessoal',  color: '#a16207' },
+  { key: 'rest',     label: 'Descanso', color: '#6d28d9' }
+];
+
+function categoryLabel(k) { return CATEGORIES.find(c => c.key === k)?.label || (k || 'Outro'); }
+function categoryColor(k) { return CATEGORIES.find(c => c.key === k)?.color || '#1c1917'; }
+function categoryOptions(selected, allowEmpty = false, defaultPersonal = false) {
+  const def = defaultPersonal ? 'personal' : '';
+  let html = allowEmpty ? `<option value="" ${!selected?'selected':''}>—</option>` : '';
+  CATEGORIES.forEach(c => {
+    const isSel = selected ? selected === c.key : (def === c.key);
+    html += `<option value="${c.key}" ${isSel?'selected':''}>${c.label}</option>`;
+  });
+  return html;
+}
+
+function escapeHTML(s) {
+  return (s || '').toString().replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function escapeAttr(s) { return escapeHTML(s); }
+
+/* ============================================================
+   EXPORT / IMPORT
+============================================================ */
+function exportData() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `meu-sistema-${todayStr()}.json`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+function importData() {
+  const input = document.getElementById('fileInput');
+  input.value = '';
+  input.onchange = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const data = JSON.parse(reader.result);
+        if (!confirm('Isso vai substituir todos os seus dados atuais. Continuar?')) return;
+        state = { ...defaultState(), ...data };
+        saveState();
+        render();
+        alert('Dados importados!');
+      } catch (err) {
+        alert('Arquivo inválido.');
+      }
+    };
+    reader.readAsText(file);
+  };
+  input.click();
+}
+
+/* ============================================================
+   THEME
+============================================================ */
+function applyTheme(theme) {
+  document.documentElement.setAttribute('data-theme', theme);
+  const icon = document.getElementById('themeIcon');
+  const label = document.getElementById('themeLabel');
+  if (icon && label) {
+    if (theme === 'dark') { icon.textContent = '☀️'; label.textContent = 'Claro'; }
+    else { icon.textContent = '🌙'; label.textContent = 'Escuro'; }
+  }
+}
+
+function toggleTheme() {
+  const current = state.settings?.theme || 'light';
+  const next = current === 'light' ? 'dark' : 'light';
+  state.settings = { ...(state.settings || {}), theme: next };
+  saveState();
+  applyTheme(next);
+}
+
+/* ============================================================
+   PWA — INSTALAÇÃO E SERVICE WORKER
+============================================================ */
+let deferredInstallPrompt = null;
+
+// registra service worker (só funciona em http/https, não em file://)
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js')
+      .then(reg => console.log('SW registrado:', reg.scope))
+      .catch(err => console.warn('SW falhou:', err));
+  });
+}
+
+// captura o prompt de instalação (Android Chrome, Edge, etc.)
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  const btn = document.getElementById('installBtn');
+  if (btn) btn.classList.remove('hidden');
+});
+
+function installPWA() {
+  if (!deferredInstallPrompt) {
+    alert('Para instalar:\n\n• Android (Chrome): toque no menu (⋮) → "Instalar app"\n• Outros navegadores: use a opção "Adicionar à tela inicial"');
+    return;
+  }
+  deferredInstallPrompt.prompt();
+  deferredInstallPrompt.userChoice.then(() => {
+    deferredInstallPrompt = null;
+    document.getElementById('installBtn').classList.add('hidden');
+  });
+}
+
+// detecta iOS (Safari não suporta beforeinstallprompt — precisa de instrução manual)
+function isIOS() {
+  return /iPhone|iPad|iPod/i.test(navigator.userAgent) && !window.MSStream;
+}
+function isStandalone() {
+  return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+}
+
+if (isIOS() && !isStandalone()) {
+  const btn = document.getElementById('iosHelpBtn');
+  if (btn) btn.classList.remove('hidden');
+}
+
+function showIOSInstall() {
+  openModal(`
+    <div class="modal-title">📱 Instalar no iPhone / iPad</div>
+    <ol style="line-height:1.8;padding-left:20px;">
+      <li>Toque no ícone <strong>Compartilhar</strong> (quadrado com seta pra cima) na barra inferior do Safari.</li>
+      <li>Role pra baixo e toque em <strong>"Adicionar à Tela de Início"</strong>.</li>
+      <li>Toque em <strong>"Adicionar"</strong> no canto superior.</li>
+    </ol>
+    <div class="text-mute mt-12">Pronto! O ícone aparece na sua tela inicial e abre como app, sem barra do navegador.</div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal()">Entendi</button>
+    </div>
+  `);
+}
+
+/* ============================================================
+   INIT
+============================================================ */
+applyTheme(state.settings?.theme || 'light');
+document.getElementById('todayDate').textContent = fmtDate(todayStr(), { weekday: 'long', year: true });
+
+// inicializa o timer com as configurações salvas
+FOCUS.total = focusModeDuration('work');
+FOCUS.remaining = FOCUS.total;
+
+// reativa o lembrete de água se estava ligado
+if (state.water.reminderOn) {
+  if ('Notification' in window && Notification.permission === 'granted') {
+    startWaterReminder();
+  } else {
+    state.water.reminderOn = false; // permissão revogada
+    saveState();
+  }
+}
+
+render();
+</script>
+</body>
+</html>
